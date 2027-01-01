@@ -1,0 +1,17 @@
+# Indonesian F&B Sales & Basket Analytics
+# Python 3.12 (tested on 3.12.16). Versions are pinned to the environment
+# used to run the notebooks.
+
+# --- Used in notebook 01 (data understanding & validation) ---
+pandas==3.1.2
+numpy==2.6.0
+
+# --- Jupyter environment ---
+jupyter==1.1.1
+ipykernel==7.4.0
+
+# --- Planned for later stages (visualization, SQL, Excel export) ---
+matplotlib==3.11.2
+seaborn==0.13.2
+duckdb==2.0.1
+openpyxl==3.1.5
