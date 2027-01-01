@@ -2,14 +2,14 @@
 
 An end-to-end data analytics project on real point-of-sale (POS) transactions from a multi-outlet food and beverage business in Indonesia, built with Python and pandas.
 
-> **Status: in progress.** Data understanding, validation, and cleaning are complete. Analysis and reporting are not yet built. See [Project Status](#project-status).
+> **Status: in progress.** Data understanding, validation, cleaning, and exploratory data analysis are complete. SQL analysis and reporting are not yet built. See [Project Status](#project-status).
 
 ## Project Overview
 
 This project analyzes nine months of sales transactions (January–September 2025) to understand:
 
 - how sales perform across outlets and over time,
-- which products drive sales, and
+- how often products and categories appear on receipts, and
 - which products are bought together.
 
 The work follows a standard analytics workflow: understand and validate the data first, then clean it, analyze it, and communicate the results. Each stage is documented in a Jupyter notebook so that every step and decision can be reviewed.
@@ -22,7 +22,7 @@ The data comes from a local food and beverage micro, small, and medium enterpris
 - How does demand change by outlet, day, and hour?
 - Which items are often purchased together, and could they support bundling or menu decisions?
 
-These questions guide the analysis. The answers will come from the later stages of the project; none are claimed yet.
+These questions guide the analysis. Notebook 03 addresses the second and third questions. The first cannot be answered with this dataset, because receipts are not broken down into item-level sales (see [Key Findings](#key-findings)).
 
 ## Project Objectives
 
@@ -66,9 +66,9 @@ These checksums match the ones published by Mendeley Data for version 2. Noteboo
 | Tool | Purpose | Used so far |
 |---|---|:---:|
 | Python 3.12 | Main language | ✅ |
-| pandas | Data loading, profiling, and validation | ✅ |
+| pandas | Data loading, profiling, validation, and analysis | ✅ |
 | Jupyter Notebook | Documented, reproducible analysis | ✅ |
-| Matplotlib, Seaborn | Visualization | Planned |
+| Matplotlib, Seaborn | Visualization | ✅ |
 | DuckDB | SQL analysis on the prepared data | Planned |
 | openpyxl | Excel export | Planned |
 
@@ -83,7 +83,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 
 # Download the raw CSV files into data/raw/ first (see "Getting the Data"),
-# then run the notebooks in order. Notebook 02 creates the files in data/processed/.
+# then run the notebooks in order. Notebook 02 creates the files in data/processed/,
+# which notebook 03 reads.
 jupyter lab notebooks/
 ```
 
@@ -98,7 +99,8 @@ The notebooks locate the project root automatically, so they run from either the
 │   └── processed/          # Cleaned CSVs created by notebook 02 (not tracked)
 ├── notebooks/
 │   ├── 01_data_understanding.ipynb
-│   └── 02_data_cleaning.ipynb
+│   ├── 02_data_cleaning.ipynb
+│   └── 03_exploratory_data_analysis.ipynb
 ├── sql/                    # SQL queries (planned: DuckDB analysis stage)
 ├── dashboard/              # Dashboard files (planned: reporting stage)
 ├── docs/                   # Supporting documentation (planned)
@@ -114,8 +116,8 @@ Folders marked *planned* are currently empty placeholders for later stages.
 |---|---|---|
 | 1. Data Understanding & Validation | [`01_data_understanding.ipynb`](notebooks/01_data_understanding.ipynb) | ✅ Complete |
 | 2. Data Cleaning & Preparation | [`02_data_cleaning.ipynb`](notebooks/02_data_cleaning.ipynb) | ✅ Complete |
-| 3. Sales & Product Performance Analysis | — | ⏳ Next |
-| 4. Basket Analysis | — | Planned |
+| 3. Exploratory Data Analysis | [`03_exploratory_data_analysis.ipynb`](notebooks/03_exploratory_data_analysis.ipynb) | ✅ Complete |
+| 4. Segmented Basket Analysis | — | Planned |
 | 5. SQL Analysis (DuckDB) | — | Planned |
 | 6. Dashboard & Reporting | — | Planned |
 
@@ -144,9 +146,31 @@ It produces three files in `data/processed/`:
 
 These CSV files are **not stored in Git**, because they contain the full dataset. Running notebook 02 recreates them from the raw files.
 
+**Stage 3** explores the processed data from notebook 02. It reads those files only, and does not modify any data or write new files. It covers:
+
+- overall and monthly sales performance,
+- outlet performance,
+- hourly and day-of-week transaction patterns,
+- product and category frequency,
+- payment method labels,
+- basket size and product pairs,
+- zero-value transactions.
+
+It includes 9 charts. Product and pair frequencies are compared with simple random baselines to judge whether the differences between them are meaningful.
+
+**Stage 4 (planned)** will extend the overall basket results from Stage 3 by examining segments of transactions. It will:
+
+- compare basket-size patterns (one vs. two items) across outlets and time periods, such as months, weekdays, and hours of the day,
+- examine product-pair and category-pair distributions by outlet,
+- check whether pair patterns differ across other recorded segments, such as payment label.
+
+Because baskets contain at most two items, there are no quantities, and some segments are small, each difference will be checked against sample size and random variation before it is reported. This stage will not include multi-item association-rule mining, bundle recommendations, or product-level quantity or revenue analysis, which the data cannot support.
+
 ## Key Findings
 
-These findings come from the data validation stage (notebook 01). They describe data quality and structure, not business performance.
+### Data Validation (Notebook 01)
+
+These findings describe data quality and structure, not business performance.
 
 - **The data is structurally clean.** There are no missing values and no duplicate rows, and all **53,820** receipt numbers are unique.
 - **Amounts reconcile on every row.** `NetSales + Tax = TotalAmount` holds for all 53,820 transactions.
@@ -162,9 +186,38 @@ These findings come from the data validation stage (notebook 01). They describe 
   - The loyalty flag also cannot be used to compare spending between loyalty and non-loyalty customers.
 - **Baskets are small.** Every receipt contains one or two items: 45,667 single-item and 8,153 two-item receipts. There is no quantity column. Basket analysis is therefore limited to single items and item pairs.
 
-### Open Questions for the Next Stage
+### Exploratory Analysis (Notebook 03)
 
-- Whether the 1,733 zero-value transactions are included in transaction counts, average order value, and product sales volumes.
+These findings are descriptive. They show associations and patterns in the data, not causes.
+
+- **Sales move with transaction volume.** Sales including tax total IDR 1.32 billion (IDR 1.18 billion excluding tax) over 272 days.
+  - Monthly sales are strongly associated with monthly transaction counts (correlation 0.9995).
+  - AOV for paid transactions stays between IDR 25,096 and IDR 25,657 every month.
+  - Sales peak in June (IDR 182.8M) and are lowest in April (IDR 110.2M).
+- **Outlets differ in volume, not in amount per transaction.** SHOP001 accounts for 49.0% of sales. AOV for paid transactions is similar at all outlets (IDR 25,133–25,292).
+- **The evening is the busiest period at all three outlets.**
+  - Comparing average transactions per trading hour, evening (17:00–22:59) activity is 27.1%, 24.8%, and 15.7% higher than midday at SHOP001, SHOP002, and SHOP003.
+  - SHOP003 records transactions only from 09:00, so hourly patterns are compared per outlet.
+  - There is no clear weekday vs. weekend difference (195–201 transactions per day on every weekday).
+- **SHOP003 shows a sharp sales decline in April.**
+  - Its April sales were 55.1% below its average for the other months, accounting for 66.1% of April's total shortfall.
+  - The outlet still recorded transactions on all 30 days, in every hour from 09:00 to 22:59.
+  - Daily volume dropped on 1 April and recovered on 1 May.
+  - The analysis does not establish a cause. Source-data completeness and recording practices should be checked before treating the decline as a change in demand.
+- **Product and pair frequencies are close to random baselines.**
+  - Product frequencies range from 590 to 715 receipts. Their spread (coefficient of variation 0.0401) is close to what equal product probabilities would produce (0.0389), and product rankings do not repeat across outlets.
+  - The 3,687 distinct product pairs are close to the roughly 3,694 expected under random pairing. Category-pair lift ranges from 0.81 to 1.11 (0.85–1.22 after adjusting for no repeated products on a receipt).
+  - These results do not show clear menu preferences or strong product associations, although they do not prove that none exist. Item frequency counts receipts containing a product; it is not units sold, revenue, or customer preference.
+- **Baskets are limited to one or two items.** 84.85% of transactions contain one item and 15.15% contain two. Without quantities or larger baskets, the data supports only simple pair counts, not broader market basket analysis.
+- **Payment labels are dominated by `BCA`.** `BCA` appears on 79.5% of transactions, `Cash` on 20.3%, and `GoFood` on 0.2%. The meaning of these labels is not documented.
+- **Zero-value transactions are steady.** They make up 2.8–3.5% of transactions every month and lower the all-transaction AOV by IDR 813 (3.2%). Their meaning remains undocumented, and they are not treated as confirmed loyalty redemptions.
+- **Product-level revenue and profit cannot be calculated.** Receipts are not broken down into item-level sales, and the data contains no cost information.
+
+### Open Questions
+
+- Whether the 1,733 zero-value transactions should be included in transaction counts, average order value, and product sales volumes. Notebook 03 reports AOV both with and without them.
+- Whether the SHOP003 data for April is complete, and why its daily volume changes exactly at the month boundaries.
+- Why product and pair frequencies are so close to an equal-probability pattern.
 - Whether to correct the `Houesblend` spelling; a correction must be applied to both files.
 - What `PaymentMethod` represents. Its values (`BCA`, `Cash`, `GoFood`) mix a bank, cash, and a delivery platform.
 - The currency. Amounts are presumed to be Indonesian rupiah, but the source does not state it.
@@ -175,7 +228,7 @@ These findings come from the data validation stage (notebook 01). They describe 
 
 - [x] Data understanding and validation (notebook 01)
 - [x] Data cleaning and preparation (notebook 02)
-- [ ] Sales, product, and basket analysis
+- [x] Exploratory data analysis of sales, outlets, products, and baskets (notebook 03)
 - [ ] SQL analysis
 - [ ] Dashboard and final report
 
