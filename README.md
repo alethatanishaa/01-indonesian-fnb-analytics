@@ -4,6 +4,16 @@ An end-to-end data analytics project on real point-of-sale (POS) transactions fr
 
 > **Status: in progress.** Data understanding, validation, cleaning, and exploratory data analysis are complete. SQL analysis and reporting are not yet built. See [Project Status](#project-status).
 
+## Highlights
+
+- **Sales track transaction volume.** Monthly sales move almost exactly with transaction counts (correlation 0.9995), while the average paid transaction stays stable.
+- **Evenings are busiest.** Activity from 17:00 to 22:59 is the highest of the day at all three outlets.
+- **An April anomaly needs checking.** SHOP003's April sales were 55% below its other months. The analysis does not establish the cause, and the source data should be checked first.
+- **No clear product favorites.** Product and product-pair frequencies are close to what random choice would produce, so they do not show clear preferences or pairings.
+- **Small baskets.** About 85% of transactions contain one item and the rest contain two.
+
+Details and caveats are in [Key Findings](#key-findings).
+
 ## Project Overview
 
 This project analyzes nine months of sales transactions (January–September 2025) to understand:
@@ -181,7 +191,7 @@ These findings describe data quality and structure, not business performance.
 - **Date coverage is complete.** All 3 outlets have transactions on all 272 days of the period.
 - **There are 1,733 zero-value transactions (3.22%).** Their net sales, tax, and total amount are all zero.
   - They are **exactly** the transactions where `UseLoyaltyCard = 1`: every zero-value transaction has the flag, and every flagged transaction is zero-value.
-  - All of them are recorded as cash payments with one regularly priced item.
+  - All of them are labeled `Cash` and contain one regularly priced item.
   - The source does not document what the loyalty flag or these zero totals represent. They are therefore treated as an **open question** rather than interpreted as, for example, reward redemptions.
   - The loyalty flag also cannot be used to compare spending between loyalty and non-loyalty customers.
 - **Baskets are small.** Every receipt contains one or two items: 45,667 single-item and 8,153 two-item receipts. There is no quantity column. Basket analysis is therefore limited to single items and item pairs.
