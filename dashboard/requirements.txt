@@ -1,0 +1,11 @@
+# Dashboard runtime dependencies (dashboard/app.py and dashboard/metrics.py only).
+# Python 3.12. Versions match the environment the dashboard was validated with.
+#
+# Streamlit Community Cloud reads this file first, because it sits next to the
+# entrypoint (dashboard/app.py). The root requirements.txt is for the notebooks
+# and for rebuilding the data marts (dashboard/build_data.py needs duckdb).
+
+streamlit==1.69.0   # UI, filters, caching (app.py)
+plotly==7.3.0       # interactive charts (app.py)
+pandas==3.1.2       # reads the marts; all metric calculations (app.py, metrics.py)
+numpy==2.6.0        # safe ratio helper (metrics.py)

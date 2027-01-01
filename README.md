@@ -1,8 +1,8 @@
 # Indonesian F&B Sales & Basket Analytics
 
-An end-to-end data analytics project on real point-of-sale (POS) transactions from a multi-outlet food and beverage business in Indonesia, built with Python and pandas.
+An end-to-end data analytics project on real point-of-sale (POS) transactions from a multi-outlet food and beverage business in Indonesia, built with Python, pandas, and SQL, and presented in an interactive Streamlit dashboard.
 
-> **Status: in progress.** Data understanding, validation, cleaning, exploratory data analysis, segmented basket analysis, and SQL analysis are complete. Reporting and the dashboard are not yet built. See [Project Status](#project-status).
+> **Status: in progress.** Data understanding, validation, cleaning, exploratory data analysis, segmented basket analysis, and SQL analysis are complete. The interactive dashboard is built and tested locally but **not yet deployed**. See [Project Status](#project-status).
 
 ## Highlights
 
@@ -12,6 +12,7 @@ An end-to-end data analytics project on real point-of-sale (POS) transactions fr
 - **No clear product favorites.** Product and product-pair frequencies are close to what random choice would produce, so they do not show clear preferences or pairings.
 - **Small baskets, consistent across segments.** About 85% of transactions contain one item and the rest contain two. This share is similar across outlets, parts of the day, and weekdays vs. weekends: none of the pre-specified statistical tests found a difference (months were compared descriptively).
 - **Validated in SQL.** 16 DuckDB queries reproduce the key metrics, and all 39 cross-checks against independent pandas calculations pass.
+- **Interactive dashboard.** A Streamlit + Plotly dashboard shows five KPI cards and nine charts with month and outlet filters. It reads only small aggregated data files that pass 117 automated checks. See [Interactive Dashboard](#interactive-dashboard-stage-6).
 
 Details and caveats are in [Key Findings](#key-findings).
 
@@ -33,7 +34,7 @@ The data comes from a local food and beverage micro, small, and medium enterpris
 - How does demand change by outlet, day, and hour?
 - Which items are often purchased together, and could they support bundling or menu decisions?
 
-These questions guide the analysis. Notebook 03 addresses the second and third questions, and Notebook 04 tests whether basket patterns differ across outlets and time segments. Notebook 05 re-implements the key metrics in SQL. The first cannot be answered with this dataset, because receipts are not broken down into item-level sales (see [Key Findings](#key-findings)).
+These questions guide the analysis. Notebook 03 addresses the second and third questions, and Notebook 04 tests whether basket patterns differ across outlets and time segments. Notebook 05 re-implements the key metrics in SQL, and the Stage 6 dashboard presents the results interactively. The first cannot be answered with this dataset, because receipts are not broken down into item-level sales (see [Key Findings](#key-findings)).
 
 ## Project Objectives
 
@@ -81,7 +82,9 @@ These checksums match the ones published by Mendeley Data for version 2. Noteboo
 | NumPy | Permutation tests and simulations | ✅ |
 | Jupyter Notebook | Documented, reproducible analysis | ✅ |
 | Matplotlib, Seaborn | Visualization | ✅ |
-| DuckDB 2.0.1 | In-memory SQL analysis on the processed CSVs | ✅ |
+| DuckDB 2.0.1 | In-memory SQL analysis; builds the dashboard data | ✅ |
+| Streamlit 1.69.0 | Interactive dashboard | ✅ |
+| Plotly 7.3.0 | Interactive dashboard charts | ✅ |
 | openpyxl | Excel export | Planned |
 
 ### Reproducing the Analysis
@@ -105,7 +108,9 @@ jupyter lab notebooks/
 
 Run the kernel registration with the project's `.venv` activated, then select **Python 3.12 (FNB Analytics)** as the kernel in Jupyter. The notebooks are saved with this kernel name (`fnb-analytics`).
 
-The notebooks locate the project root automatically, so they run from either the project root or the `notebooks/` folder. The exact package versions are pinned in [`requirements.txt`](requirements.txt).
+The notebooks locate the project root automatically, so they run from either the project root or the `notebooks/` folder. The exact package versions for the analysis environment are pinned in [`requirements.txt`](requirements.txt). The dashboard has its own, smaller [`dashboard/requirements.txt`](dashboard/requirements.txt).
+
+To run the dashboard, see [Running the Dashboard Locally](#running-the-dashboard-locally).
 
 ## Project Structure
 
@@ -121,13 +126,20 @@ The notebooks locate the project root automatically, so they run from either the
 │   ├── 04_segmented_basket_analysis.ipynb
 │   └── 05_sql_analysis.ipynb
 ├── sql/                    # 16 DuckDB SQL queries, run by notebook 05
-├── dashboard/              # Dashboard files (planned: reporting stage)
-├── docs/                   # Supporting documentation (planned)
-├── requirements.txt
+├── dashboard/
+│   ├── app.py              # Streamlit dashboard (layout, filters, Plotly charts)
+│   ├── metrics.py          # KPI and chart metric calculations
+│   ├── build_data.py       # Builds and validates the data marts (117 checks)
+│   ├── requirements.txt    # Dashboard-only dependencies (used for deployment)
+│   ├── sql/                # 7 DuckDB queries, one per data mart
+│   └── data/               # 7 aggregated CSV marts read by the dashboard
+├── docs/
+│   └── dashboard_spec.md   # Dashboard design and data specification
+├── .streamlit/
+│   └── config.toml         # Streamlit theme (light mode)
+├── requirements.txt        # Analysis environment (notebooks, mart builder, dashboard)
 └── README.md
 ```
-
-Folders marked *planned* are currently empty placeholders for later stages.
 
 ## Analytical Workflow
 
@@ -138,7 +150,7 @@ Folders marked *planned* are currently empty placeholders for later stages.
 | 3. Exploratory Data Analysis | [`03_exploratory_data_analysis.ipynb`](notebooks/03_exploratory_data_analysis.ipynb) | ✅ Complete |
 | 4. Segmented Basket Analysis | [`04_segmented_basket_analysis.ipynb`](notebooks/04_segmented_basket_analysis.ipynb) | ✅ Complete |
 | 5. SQL Analysis (DuckDB) | [`05_sql_analysis.ipynb`](notebooks/05_sql_analysis.ipynb) + [`sql/`](sql) | ✅ Complete |
-| 6. Dashboard & Reporting | — | Planned |
+| 6. Dashboard & Reporting | [`dashboard/`](dashboard) + [`docs/dashboard_spec.md`](docs/dashboard_spec.md) | 🚧 Built and tested locally; not deployed |
 
 **Stage 1** profiles the raw data without changing it. It covers:
 
@@ -215,6 +227,116 @@ It includes 4 charts. Because baskets contain at most two items and there are no
 | 06 | [Monthly Outlet Share](sql/06_monthly_outlet_share.sql) | 14 | [Payment Labels](sql/14_payment_labels.sql) |
 | 07 | [Outlet Summary](sql/07_outlet_summary.sql) | 15 | [Zero-Value Profile](sql/15_zero_value_profile.sql) |
 | 08 | [Weekday Activity](sql/08_weekday_activity.sql) | 16 | [Cumulative Outlet Sales](sql/16_cumulative_outlet_sales.sql) |
+
+## Interactive Dashboard (Stage 6)
+
+> **Status:** built and QA-tested locally. It is **not deployed yet**, so there is no public link.
+
+### Overview
+
+A one-page dashboard built with **Streamlit** and **Plotly** presents the validated results of Notebooks 01–05. It is designed for a business owner or outlet manager who needs a quick view of sales, outlets, and timing, and for reviewers who want to check how each number is defined.
+
+The dashboard is descriptive. It shows patterns in the data with the same caveats as the notebooks, and it makes no causal claims or product recommendations. The full design, including every metric and privacy decision, is documented in [`docs/dashboard_spec.md`](docs/dashboard_spec.md).
+
+### Features
+
+| Area | What it shows | Month filter | Outlet filter |
+|---|---|:---:|:---:|
+| **KPI cards (5)** | Sales (Including Tax) with Net Sales; Transactions with Paid; AOV (Paid) with AOV (All Transactions); Two-Item Share of paid transactions; Zero-Value Share | ✅ | ✅ |
+| **Monthly sales** | Sales by month; the tooltip adds trading days, daily sales, and month-over-month change | ✅ | ✅ |
+| **Sales by outlet** | Each outlet's sales and its share of all three outlets; AOV (Paid) in the tooltip | ✅ | ✅ |
+| **Outlet share of monthly sales** | Each outlet's share of every month, with an "April: cause unknown" note for SHOP003 | ✅ | Always all three outlets |
+| **Part-of-day activity** | Transactions per active trading hour in three parts of the day, by outlet | ✅ | ✅ |
+| **Weekday pattern** | A short text callout with the weekday range for the current selection (descriptive only) | ✅ | ✅ |
+| **Category occurrence** | Each category's share of item occurrences; catalog size in the tooltip | ✅ | ✅ |
+| **Product occurrence** | One dot per product, plus a sortable product table (whole period) | Whole period | ✅ |
+| **Basket size** | Two-item share of paid transactions by outlet | ✅ | ✅ |
+| **Category pairs** | Top 10 category pairs on two-item receipts (whole period, all outlets) | — | — |
+| **Payment labels** | Transaction share by payment label, with a small table of counts and AOV (Paid) (whole period) | Whole period | ✅ |
+
+**Filters:** a month-range slider (whole months, January–September 2025) and outlet buttons (SHOP001, SHOP002, SHOP003). Four charts ignore one or both filters because of how their data is aggregated (see [Privacy and Data Limitations](#privacy-and-data-limitations)); each says so in its caption. An **About the data** panel lists the definitions, caveats, and links to the notebooks and the dataset.
+
+### Architecture
+
+```text
+data/processed/*.csv            (local only; created by notebook 02)
+        │
+        │  dashboard/build_data.py   DuckDB (in memory) runs dashboard/sql/01–07,
+        │                            then runs 117 validation checks
+        ▼
+dashboard/data/mart_*.csv       7 small aggregated CSV "marts" (about 76 KB in total)
+        │
+        │  dashboard/metrics.py      every KPI and chart metric (pandas)
+        ▼
+dashboard/app.py                Streamlit layout and filters, Plotly charts
+```
+
+- **`app.py`** handles only the interface. It contains no SQL and no metric formulas; every number comes from `metrics.py`.
+- **`metrics.py`** computes every ratio from summed numerators and denominators after filtering, so no percentages are averaged.
+- **The marts** contain only aggregates (by date, month, hour, category, product, or payment label). The dashboard does not load any transaction-level records.
+
+### Running the Dashboard Locally
+
+There are two ways to run the dashboard, both from the project root. It needs only the seven mart files in `dashboard/data/`, which are stored in the repository, so the raw and processed data are **not** required to view it.
+
+**Option 1: dashboard only (lightweight).** Install just the four dashboard packages (Streamlit, Plotly, pandas, NumPy) from [`dashboard/requirements.txt`](dashboard/requirements.txt):
+
+```bash
+python3.12 -m venv .venv-dashboard
+source .venv-dashboard/bin/activate
+pip install -r dashboard/requirements.txt
+streamlit run dashboard/app.py
+```
+
+`.venv-dashboard/` is ignored by Git and should not be committed.
+
+**Option 2: full analysis environment.** If you already set up `.venv` as described in [Reproducing the Analysis](#reproducing-the-analysis), it includes the dashboard packages:
+
+```bash
+source .venv/bin/activate
+streamlit run dashboard/app.py
+```
+
+Streamlit opens the dashboard at `http://localhost:8501`.
+
+**Rebuilding the marts (optional).** The marts are built from the processed CSVs, which are not in the repository. Rebuilding needs the full analysis environment (Option 2), because the builder uses DuckDB. First download the raw CSV files (see [Getting the Data](#getting-the-data)) and run notebook 02, then:
+
+```bash
+python dashboard/build_data.py
+```
+
+The script writes the marts only if all 117 checks pass; otherwise it writes nothing and exits with an error. Rebuilding from the same data produces byte-identical files.
+
+### Deployment Preparation
+
+- **Data:** the seven aggregated marts are kept in the repository so that the dashboard can run on **Streamlit Community Cloud** directly from GitHub. The raw and processed CSV files stay local and are ignored by Git.
+- **Dependencies:** the entrypoint is `dashboard/app.py`. Community Cloud looks for a dependency file next to the entrypoint before the repository root, so it will install [`dashboard/requirements.txt`](dashboard/requirements.txt) (Streamlit 1.69.0, Plotly 7.3.0, pandas 3.1.2, NumPy 2.6.0) instead of the larger analysis `requirements.txt`. DuckDB, Jupyter, matplotlib, and seaborn are not needed at runtime.
+- **Configuration:** `.streamlit/config.toml` at the repository root sets the light theme. The app was tested with Python 3.12.
+- **Clean-clone test:** the dashboard was started from a fresh copy of the repository files, in a new Python 3.12 environment with only `dashboard/requirements.txt` installed and no raw or processed data (see [Validation](#validation)).
+- The dashboard has **not** been deployed yet.
+
+### Privacy and Data Limitations
+
+- **Aggregates only.** The dashboard contains no receipt numbers, timestamps, item lists, or transaction-level rows.
+- **Minimum count of 5 in the marts.** Every count published in the marts is 0 or at least 5, including counts that could be worked out by subtracting one published number from another. This is achieved by choosing coarser groupings, not by deleting cells, because a deleted cell could be recovered from a total published elsewhere. As a result:
+  - product detail and the payment-label profile cover the whole period (they follow the outlet filter only);
+  - category pairs cover the whole period and all outlets;
+  - the payment-label view has no two-item share, because one value would be below 5.
+- **Category tooltip (C5).** The tooltip shows only share of occurrences, occurrences, and catalog size. Metrics from which a count below 5 could be recovered (products recorded and occurrences per product, for example 4 recorded Add on products) were removed.
+- **Product detail (C6) is a deliberate exception.** The product chart and table show each recorded product individually, so a reader can count, for example, the four recorded Add on products. The minimum count applies to aggregate metrics about transactions, not to catalog items that are the subject of the chart. The dashboard does not claim that no value below 5 can be learned from it.
+- **Anonymous does not mean risk-free.** The source dataset is published as anonymous, and the dashboard shows only aggregates. This reduces, but does not remove, privacy risk: the figures still describe a real business.
+
+### Validation
+
+- **Data build:** 117 of 117 checks pass on every build (`dashboard/build_data.py`). They cover the mart schemas and grains, the minimum count, reconciliation with the Stage 5 SQL queries, and dashboard metrics under four filter combinations.
+- **Analytical QA:** 189 of 189 checks passed in 9 filter scenarios (outlets, months, and combinations). Every KPI, chart, table, and callout was compared with direct SQL on the processed data. This QA was run with a separate script during development that is not included in the repository.
+- **Visual QA:** the running dashboard was checked in a headless browser at 1440, 1280, 1024, 760, and 390 px wide, with no horizontal page overflow. The tooltips of all nine charts were checked in the browser at 1440 and 390 px.
+- **Clean-clone test:** a fresh copy of the repository files was run in a new Python 3.12 environment with only [`dashboard/requirements.txt`](dashboard/requirements.txt) installed and no raw or processed CSV files. The app started without errors, loaded all seven marts, and produced the same KPI and chart data as the validated environment in all test scenarios. The KPI cards, all nine charts, the filters, and the tooltips were also checked in a headless browser.
+- **Known layout limits:** on a 390 px screen, month labels in the outlet-share chart are vertical, and the product table scrolls inside its own frame.
+
+### Screenshots
+
+No screenshots are stored in the repository yet. A desktop screenshot (for example `docs/images/dashboard_overview.png`) and, optionally, a phone screenshot (`docs/images/dashboard_mobile.png`) can be added after deployment.
 
 ## Key Findings
 
@@ -332,6 +454,7 @@ These results describe the three outlets during January–September 2025. "Not d
 - **SHOP003:** the reason for SHOP003's April sales decline is unknown.
 - **Query 09** uses active trading hours (hours with at least one recorded transaction), not all calendar hour slots.
 - **Scope:** the analysis covers three outlets from January to September 2025 only, and the results should not be generalized beyond them.
+- **Dashboard:** some dashboard views cover the whole period only, and C6 shows individual catalog products (see [Privacy and Data Limitations](#privacy-and-data-limitations)).
 
 ## Project Status
 
@@ -342,7 +465,11 @@ These results describe the three outlets during January–September 2025. "Not d
 - [x] Exploratory data analysis of sales, outlets, products, and baskets (notebook 03)
 - [x] Segmented basket analysis (notebook 04)
 - [x] SQL analysis with DuckDB (notebook 05)
-- [ ] Dashboard and final report
+- [x] Interactive dashboard with Streamlit + Plotly, built and QA-tested locally
+- [x] Dashboard documentation ([`docs/dashboard_spec.md`](docs/dashboard_spec.md))
+- [ ] Dashboard deployment to Streamlit Community Cloud
+- [ ] Dashboard screenshots in this README
+- [ ] Final review
 
 This README will be updated as each stage is completed.
 
@@ -352,7 +479,11 @@ This project uses the **Anonymous Transactional Dataset** published on Mendeley 
 
 > Engel, M. M., Gaol, F. L., Kurniawan, A., & Budiharto, W. (2026). *Anonymous Transactional Dataset* (Version 2) [Data set]. Mendeley Data. https://doi.org/10.17632/kcgf45y24m.2
 
+- **Dataset page:** [data.mendeley.com/datasets/kcgf45y24m/2](https://data.mendeley.com/datasets/kcgf45y24m/2)
+- **Content:** POS transactions from a food and beverage MSME (UMKM) with three outlets in Indonesia, January–September 2025.
+
 - **License:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
 - **Distribution:** the raw files are not redistributed in this repository; they are downloaded from the source (see [Getting the Data](#getting-the-data)).
 - **Changes:** the raw files are used unchanged. Cleaning and transformation are done in notebook 02. The outputs are saved locally in `data/processed/` and are not stored in Git.
+- **Derived data in this repository:** the seven aggregated CSV files in `dashboard/data/` are derived from the dataset (see [Interactive Dashboard](#interactive-dashboard-stage-6)). They are shared under the same attribution.
 - This project is independent and is not endorsed by the dataset authors or their institutions.

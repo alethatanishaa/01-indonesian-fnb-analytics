@@ -1,0 +1,22 @@
+category_a,category_b,category_pair,receipts
+Coffee,Menu Gedhe,Coffee + Menu Gedhe,1193
+Coffee,Coffee,Coffee + Coffee,1049
+Coffee,Other,Coffee + Other,985
+Coffee,Tea,Coffee + Tea,818
+Coffee,Snacks,Coffee + Snacks,572
+Menu Gedhe,Other,Menu Gedhe + Other,523
+Menu Gedhe,Tea,Menu Gedhe + Tea,463
+Other,Tea,Other + Tea,377
+Menu Gedhe,Menu Gedhe,Menu Gedhe + Menu Gedhe,342
+Menu Gedhe,Snacks,Menu Gedhe + Snacks,340
+Other,Snacks,Other + Snacks,266
+Add on,Coffee,Add on + Coffee,202
+Snacks,Tea,Snacks + Tea,193
+Other,Other,Other + Other,190
+Add on,Menu Gedhe,Add on + Menu Gedhe,148
+Tea,Tea,Tea + Tea,144
+Add on,Other,Add on + Other,117
+Add on,Tea,Add on + Tea,98
+Add on,Snacks,Add on + Snacks,61
+Snacks,Snacks,Snacks + Snacks,60
+Add on,Add on,Add on + Add on,12
