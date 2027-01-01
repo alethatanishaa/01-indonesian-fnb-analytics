@@ -64,8 +64,10 @@ env/
 # attribution if the project owner decides to redistribute them.
 data/raw/*.csv
 
-# data/processed/ is tracked; review file sizes before committing
-# large outputs (GitHub blocks files over 100 MB).
+# Processed CSVs contain the full dataset and can be rebuilt by running
+# notebooks/02_data_cleaning.ipynb, so they are kept locally only.
+# Only CSV files are ignored; other files in data/processed/ stay tracked.
+data/processed/*.csv
 
 # Local DuckDB database files (can be rebuilt from the CSVs)
 *.duckdb

@@ -2,7 +2,7 @@
 
 An end-to-end data analytics project on real point-of-sale (POS) transactions from a multi-outlet food and beverage business in Indonesia, built with Python and pandas.
 
-> **Status: in progress.** Data understanding and validation are complete. Data cleaning, analysis, and reporting are not yet built. See [Project Status](#project-status).
+> **Status: in progress.** Data understanding, validation, and cleaning are complete. Analysis and reporting are not yet built. See [Project Status](#project-status).
 
 ## Project Overview
 
@@ -82,11 +82,12 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Download the raw CSV files into data/raw/ first (see "Getting the Data")
-jupyter lab notebooks/01_data_understanding.ipynb
+# Download the raw CSV files into data/raw/ first (see "Getting the Data"),
+# then run the notebooks in order. Notebook 02 creates the files in data/processed/.
+jupyter lab notebooks/
 ```
 
-The notebook locates the project root automatically, so it runs from either the project root or the `notebooks/` folder. The exact package versions are pinned in [`requirements.txt`](requirements.txt).
+The notebooks locate the project root automatically, so they run from either the project root or the `notebooks/` folder. The exact package versions are pinned in [`requirements.txt`](requirements.txt).
 
 ## Project Structure
 
@@ -94,9 +95,10 @@ The notebook locates the project root automatically, so it runs from either the 
 01-indonesian-fnb-analytics/
 ├── data/
 │   ├── raw/                # Original CSV files (download separately, not tracked)
-│   └── processed/          # Cleaned data (planned: Data Cleaning stage)
+│   └── processed/          # Cleaned CSVs created by notebook 02 (not tracked)
 ├── notebooks/
-│   └── 01_data_understanding.ipynb
+│   ├── 01_data_understanding.ipynb
+│   └── 02_data_cleaning.ipynb
 ├── sql/                    # SQL queries (planned: DuckDB analysis stage)
 ├── dashboard/              # Dashboard files (planned: reporting stage)
 ├── docs/                   # Supporting documentation (planned)
@@ -111,8 +113,8 @@ Folders marked *planned* are currently empty placeholders for later stages.
 | Stage | Notebook / Output | Status |
 |---|---|---|
 | 1. Data Understanding & Validation | [`01_data_understanding.ipynb`](notebooks/01_data_understanding.ipynb) | ✅ Complete |
-| 2. Data Cleaning & Preparation | — | ⏳ Next |
-| 3. Sales & Product Performance Analysis | — | Planned |
+| 2. Data Cleaning & Preparation | [`02_data_cleaning.ipynb`](notebooks/02_data_cleaning.ipynb) | ✅ Complete |
+| 3. Sales & Product Performance Analysis | — | ⏳ Next |
 | 4. Basket Analysis | — | Planned |
 | 5. SQL Analysis (DuckDB) | — | Planned |
 | 6. Dashboard & Reporting | — | Planned |
@@ -124,6 +126,23 @@ Folders marked *planned* are currently empty placeholders for later stages.
 - duplicates and key uniqueness,
 - possible typos,
 - 11 business-rule checks: amount reconciliation, tax rate, item counts, product matching, dates, and labels.
+
+**Stage 2** prepares the data for analysis without removing any record (53,820 transactions and 96 products are kept). It:
+
+- standardizes column names to `snake_case`,
+- parses dates and times into a single timestamp,
+- adds an `is_zero_value` flag so zero-value transactions can be analyzed separately,
+- splits the `items` text into one row per item, linked to the product catalog (61,973 rows).
+
+It produces three files in `data/processed/`:
+
+| File | Rows | Content |
+|---|---:|---|
+| `transactions_cleaned.csv` | 53,820 | One row per receipt |
+| `products_cleaned.csv` | 96 | Product catalog with an `item_label` join key |
+| `transaction_items.csv` | 61,973 | One row per item on a receipt (no quantity column; the source does not record quantities) |
+
+These CSV files are **not stored in Git**, because they contain the full dataset. Running notebook 02 recreates them from the raw files.
 
 ## Key Findings
 
@@ -155,7 +174,7 @@ These findings come from the data validation stage (notebook 01). They describe 
 🚧 **In progress.**
 
 - [x] Data understanding and validation (notebook 01)
-- [ ] Data cleaning and preparation
+- [x] Data cleaning and preparation (notebook 02)
 - [ ] Sales, product, and basket analysis
 - [ ] SQL analysis
 - [ ] Dashboard and final report
@@ -170,5 +189,5 @@ This project uses the **Anonymous Transactional Dataset** published on Mendeley 
 
 - **License:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
 - **Distribution:** the raw files are not redistributed in this repository; they are downloaded from the source (see [Getting the Data](#getting-the-data)).
-- **Changes:** the raw files are used unchanged. All cleaning and transformation is done in code and saved separately.
+- **Changes:** the raw files are used unchanged. Cleaning and transformation are done in notebook 02. The outputs are saved locally in `data/processed/` and are not stored in Git.
 - This project is independent and is not endorsed by the dataset authors or their institutions.
