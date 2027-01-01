@@ -2,7 +2,7 @@
 
 An end-to-end data analytics project on real point-of-sale (POS) transactions from a multi-outlet food and beverage business in Indonesia, built with Python and pandas.
 
-> **Status: in progress.** Data understanding, validation, cleaning, exploratory data analysis, and segmented basket analysis are complete. SQL analysis and reporting are not yet built. See [Project Status](#project-status).
+> **Status: in progress.** Data understanding, validation, cleaning, exploratory data analysis, segmented basket analysis, and SQL analysis are complete. Reporting and the dashboard are not yet built. See [Project Status](#project-status).
 
 ## Highlights
 
@@ -11,6 +11,7 @@ An end-to-end data analytics project on real point-of-sale (POS) transactions fr
 - **An April anomaly needs checking.** SHOP003's April sales were 55% below its other months. The analysis does not establish the cause, and the source data should be checked first.
 - **No clear product favorites.** Product and product-pair frequencies are close to what random choice would produce, so they do not show clear preferences or pairings.
 - **Small baskets, consistent across segments.** About 85% of transactions contain one item and the rest contain two. This share is similar across outlets, parts of the day, and weekdays vs. weekends: none of the pre-specified statistical tests found a difference (months were compared descriptively).
+- **Validated in SQL.** 16 DuckDB queries reproduce the key metrics, and all 39 cross-checks against independent pandas calculations pass.
 
 Details and caveats are in [Key Findings](#key-findings).
 
@@ -32,7 +33,7 @@ The data comes from a local food and beverage micro, small, and medium enterpris
 - How does demand change by outlet, day, and hour?
 - Which items are often purchased together, and could they support bundling or menu decisions?
 
-These questions guide the analysis. Notebook 03 addresses the second and third questions, and Notebook 04 tests whether basket patterns differ across outlets and time segments. The first cannot be answered with this dataset, because receipts are not broken down into item-level sales (see [Key Findings](#key-findings)).
+These questions guide the analysis. Notebook 03 addresses the second and third questions, and Notebook 04 tests whether basket patterns differ across outlets and time segments. Notebook 05 re-implements the key metrics in SQL. The first cannot be answered with this dataset, because receipts are not broken down into item-level sales (see [Key Findings](#key-findings)).
 
 ## Project Objectives
 
@@ -80,7 +81,7 @@ These checksums match the ones published by Mendeley Data for version 2. Noteboo
 | NumPy | Permutation tests and simulations | ✅ |
 | Jupyter Notebook | Documented, reproducible analysis | ✅ |
 | Matplotlib, Seaborn | Visualization | ✅ |
-| DuckDB | SQL analysis on the prepared data | Planned |
+| DuckDB 2.0.1 | In-memory SQL analysis on the processed CSVs | ✅ |
 | openpyxl | Excel export | Planned |
 
 ### Reproducing the Analysis
@@ -98,7 +99,7 @@ python -m ipykernel install --user --name fnb-analytics --display-name "Python 3
 
 # Download the raw CSV files into data/raw/ first (see "Getting the Data"),
 # then run the notebooks in order. Notebook 02 creates the files in data/processed/,
-# which notebooks 03 and 04 read.
+# which notebooks 03, 04, and 05 read. Notebook 05 runs the SQL files in sql/.
 jupyter lab notebooks/
 ```
 
@@ -117,8 +118,9 @@ The notebooks locate the project root automatically, so they run from either the
 │   ├── 01_data_understanding.ipynb
 │   ├── 02_data_cleaning.ipynb
 │   ├── 03_exploratory_data_analysis.ipynb
-│   └── 04_segmented_basket_analysis.ipynb
-├── sql/                    # SQL queries (planned: DuckDB analysis stage)
+│   ├── 04_segmented_basket_analysis.ipynb
+│   └── 05_sql_analysis.ipynb
+├── sql/                    # 16 DuckDB SQL queries, run by notebook 05
 ├── dashboard/              # Dashboard files (planned: reporting stage)
 ├── docs/                   # Supporting documentation (planned)
 ├── requirements.txt
@@ -135,7 +137,7 @@ Folders marked *planned* are currently empty placeholders for later stages.
 | 2. Data Cleaning & Preparation | [`02_data_cleaning.ipynb`](notebooks/02_data_cleaning.ipynb) | ✅ Complete |
 | 3. Exploratory Data Analysis | [`03_exploratory_data_analysis.ipynb`](notebooks/03_exploratory_data_analysis.ipynb) | ✅ Complete |
 | 4. Segmented Basket Analysis | [`04_segmented_basket_analysis.ipynb`](notebooks/04_segmented_basket_analysis.ipynb) | ✅ Complete |
-| 5. SQL Analysis (DuckDB) | — | Planned |
+| 5. SQL Analysis (DuckDB) | [`05_sql_analysis.ipynb`](notebooks/05_sql_analysis.ipynb) + [`sql/`](sql) | ✅ Complete |
 | 6. Dashboard & Reporting | — | Planned |
 
 **Stage 1** profiles the raw data without changing it. It covers:
@@ -190,6 +192,29 @@ It includes 9 charts. Product and pair frequencies are compared with simple rand
 - Practical importance judged separately from p-values, using question-specific thresholds fixed in advance. For example, 1 percentage point of two-item share is about IDR 222 per paid transaction.
 
 It includes 4 charts. Because baskets contain at most two items and there are no quantities, the stage does not include association-rule mining, bundle recommendations, or product-level quantity or revenue analysis.
+
+**Stage 5** re-implements the key metrics in SQL with DuckDB 2.0.1 and adds a few SQL-native views.
+
+- **Setup:** Notebook 05 opens an **in-memory** DuckDB connection (no database file is created) and points DuckDB's temporary directory to the system temp folder, not the repository. It then defines three views over the processed CSVs: `transactions`, `products`, and `transaction_items`.
+- **Source of truth:** the 16 `.sql` files in [`sql/`](sql) are the single source of truth for the queries. Notebook 05 runs each file and documents the result; no query is copied into the notebook.
+- **Validation:** key results are recomputed independently with pandas and compared cell by cell. All **39 of 39** validation checks pass.
+- **SQL techniques:**
+  - aggregation and conditional aggregation, with `CASE` expressions;
+  - `INNER JOIN`, `LEFT JOIN`, and anti-joins with `NOT EXISTS`;
+  - CTEs and self-joins;
+  - window functions: `LAG`, `RANK`, `DENSE_RANK`, and a cumulative `SUM`;
+  - date and time functions, and `STRING_AGG`.
+
+| # | Query | # | Query |
+|---|---|---|---|
+| 01 | [Row Counts and Keys](sql/01_row_counts_and_keys.sql) | 09 | [Day-Part Activity by Outlet](sql/09_day_part_by_outlet.sql) |
+| 02 | [Amount Reconciliation](sql/02_amount_reconciliation.sql) | 10 | [Product Occurrence Ranking](sql/10_product_occurrence_ranking.sql) |
+| 03 | [Product Matching](sql/03_product_matching.sql) | 11 | [Top 3 Occurrence Levels per Outlet](sql/11_top_products_by_outlet.sql) |
+| 04 | [Headline KPIs](sql/04_headline_kpis.sql) | 12 | [Category Occurrence](sql/12_category_occurrence.sql) |
+| 05 | [Monthly Trend](sql/05_monthly_trend.sql) | 13 | [Category Pairs](sql/13_category_pairs.sql) |
+| 06 | [Monthly Outlet Share](sql/06_monthly_outlet_share.sql) | 14 | [Payment Labels](sql/14_payment_labels.sql) |
+| 07 | [Outlet Summary](sql/07_outlet_summary.sql) | 15 | [Zero-Value Profile](sql/15_zero_value_profile.sql) |
+| 08 | [Weekday Activity](sql/08_weekday_activity.sql) | 16 | [Cumulative Outlet Sales](sql/16_cumulative_outlet_sales.sql) |
 
 ## Key Findings
 
@@ -262,6 +287,29 @@ These results describe the three outlets during January–September 2025. "Not d
   - No statistically significant differences were detected in the pre-specified tests, although some estimates remain uncertain.
   - The data does not identify an outlet, month, part of day, or day type where two-item baskets are more common.
 
+### SQL Analysis (Notebook 05)
+
+*Reproduced* confirms a result from Notebooks 01–04; *SQL-native* is a metric or view added in Notebook 05.
+
+- **Data integrity holds in SQL** *(Reproduced)*:
+  - no duplicate or NULL key violations, and no amount reconciliation violations;
+  - no unmatched transaction item labels;
+  - two catalog add-ons are never recorded in transactions.
+- **Headline KPIs** *(Reproduced)*: Sales (Including Tax) of IDR 1,315,276,000 from 53,820 transactions. AOV is IDR 24,438.42 across all transactions and IDR 25,251.52 across paid transactions.
+- **Month-over-month change** *(SQL-native)*: sales and transaction counts move together. In April, sales fell 27.7% and transactions 29.0%; in June, sales rose 37.8% and transactions 38.8%.
+- **Outlet contribution:**
+  - SHOP001 accounts for 48.97% of total sales *(Reproduced)*.
+  - Within April, SHOP001 accounts for 62.45% of sales and SHOP003 for 19.73% *(SQL-native within-month share)*.
+  - The cause of SHOP003's April decline is unknown.
+- **Day parts** *(Reproduced pattern; SQL-native metric)*:
+  - The evening is the busiest day part at all three outlets, measured as average transactions per **active trading hour**: an outlet-date-hour with at least one recorded transaction.
+  - Notebook 03 used all calendar days as the denominator, so the two notebooks' numbers should not be compared directly.
+- **Product occurrence** *(Reproduced)*: the most frequently recorded product appears on 715 receipts. Occurrences are not units sold.
+- **Category pairs** *(Reproduced)*:
+  - A self-join finds 21 category pairs across 8,153 two-item receipts. The most frequent is Coffee + Menu Gedhe (14.63%).
+  - Pair frequency does not establish customer preference or product affinity.
+- **Cumulative sales** *(SQL-native)*: a window function accumulates monthly sales by outlet, and the final values reconcile with each outlet's total sales.
+
 ### Open Questions
 
 - Whether the 1,733 zero-value transactions should be included in transaction counts, average order value, and product sales volumes. Notebook 03 reports AOV both with and without them.
@@ -271,6 +319,20 @@ These results describe the three outlets during January–September 2025. "Not d
 - What `PaymentMethod` represents. Its values (`BCA`, `Cash`, `GoFood`) include a bank name, `Cash`, and a label that matches a food-delivery platform.
 - The currency. Amounts are presumed to be Indonesian rupiah, but the source does not state it.
 
+## Limitations
+
+- **Products:**
+  - Product occurrences count receipts containing a product; they do not represent units sold.
+  - No item-level revenue or quantity is available.
+- **Pairs:** category-pair frequency does not prove preference, affinity, or causality.
+- **Undocumented fields:**
+  - The meanings of the `PaymentMethod` labels are not documented.
+  - `GoFood` is not confirmed as a delivery channel by the dataset documentation.
+  - Zero-value transactions are not confirmed loyalty redemptions.
+- **SHOP003:** the reason for SHOP003's April sales decline is unknown.
+- **Query 09** uses active trading hours (hours with at least one recorded transaction), not all calendar hour slots.
+- **Scope:** the analysis covers three outlets from January to September 2025 only, and the results should not be generalized beyond them.
+
 ## Project Status
 
 🚧 **In progress.**
@@ -279,7 +341,7 @@ These results describe the three outlets during January–September 2025. "Not d
 - [x] Data cleaning and preparation (notebook 02)
 - [x] Exploratory data analysis of sales, outlets, products, and baskets (notebook 03)
 - [x] Segmented basket analysis (notebook 04)
-- [ ] SQL analysis
+- [x] SQL analysis with DuckDB (notebook 05)
 - [ ] Dashboard and final report
 
 This README will be updated as each stage is completed.
