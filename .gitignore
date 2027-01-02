@@ -30,6 +30,8 @@ env/
 .env
 .env.*
 !.env.example
+# Streamlit secrets (.streamlit/config.toml stays tracked)
+.streamlit/secrets.toml
 
 # ---------------------------------------------------------------
 # macOS
@@ -73,3 +75,7 @@ data/processed/*.csv
 # Local DuckDB database files (can be rebuilt from the CSVs)
 *.duckdb
 *.duckdb.wal
+
+# Streamlit-generated skill symlinks
+.agents/skills/developing-with-streamlit
+.claude/skills/developing-with-streamlit

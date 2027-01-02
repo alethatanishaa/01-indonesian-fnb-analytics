@@ -7,7 +7,7 @@ Run from the project root, after Notebook 02 has written data/processed/*.csv:
 Steps:
 1. Open an in-memory DuckDB database with views over data/processed/*.csv
    (the same setup as Notebook 05). No database file is created.
-2. Run the seven mart queries in dashboard/sql/.
+2. Run the eight mart queries in dashboard/sql/.
 3. Write the marts to a temporary folder and read them back, so every check
    below runs on the exact files that will be published.
 4. Publication checks: schema, grain, duplicate keys, missing values, and no
@@ -127,6 +127,14 @@ MARTS = {
         "rows": 21,
         "columns": ["category_a", "category_b", "category_pair", "receipts"],
         "counts": ["receipts"],
+        "derived": {},
+    },
+    "mart_category_sales_value": {
+        "sql": "08_mart_category_sales_value.sql",
+        "keys": ["category"],
+        "rows": 6,
+        "columns": ["category", "occurrences", "sales_value_incl_tax"],
+        "counts": ["occurrences"],
         "derived": {},
     },
 }
@@ -292,6 +300,12 @@ def disclosure_checks(con, published) -> None:
     record(group, "Category pairs = all two-item transactions",
            pairs["receipts"].sum() == monthly["two_item_transactions"].sum(),
            f"{pairs['receipts'].sum()} vs {monthly['two_item_transactions'].sum()}")
+    category_sales = published["mart_category_sales_value"]
+    record(group, "Category sales value = categories: occurrences per category",
+           same(category_sales, categories, ["category"], ["occurrences"]))
+    record(group, "Category sales value = monthly: total sales (including tax)",
+           category_sales["sales_value_incl_tax"].sum() == monthly["sales_incl_tax"].sum(),
+           f"{category_sales['sales_value_incl_tax'].sum()} vs {monthly['sales_incl_tax'].sum()}")
 
     # Internal check on full data (never published): C5 divides by the products
     # recorded in mart_product_occurrence, which is valid for any month filter only
@@ -303,6 +317,19 @@ def disclosure_checks(con, published) -> None:
     """).fetchall()[0][0]
     record("Internal (full data)", "Every recorded product appears in every month x outlet (94 x 27)",
            full_cells == 94 * 27, f"{full_cells} cells")
+
+    # Internal check on full data (never published): with the public catalog prices, a
+    # category's sales value could reveal how many of its items were zero-value.
+    # Those counts must also be 0 or at least MIN_CELL_SIZE.
+    zero_items = con.execute("""
+        SELECT p.category, SUM(CASE WHEN t.is_zero_value THEN 1 ELSE 0 END) AS zero_value_items
+        FROM transaction_items AS i
+        JOIN transactions AS t ON t.receipt_number = i.receipt_number
+        JOIN products AS p ON p.product_id = i.product_id
+        GROUP BY p.category
+    """).df()["zero_value_items"]
+    record("Internal (full data)", f"Zero-value items per category are 0 or >= {MIN_CELL_SIZE} (whole period)",
+           small(zero_items) == 0, f"smallest non-zero {int(zero_items[zero_items > 0].min())}")
 
 
 # -----------------------------------------------------------------------------
@@ -392,6 +419,18 @@ def reconcile_stage5(con, published) -> None:
         100 * cumulative["cumulative_sales_incl_tax"] / cumulative.groupby("outlet")["sales_incl_tax"].transform("sum"))
     compare(group, "Q16 cumulative outlet sales", stage5(con, "16"), cumulative, ["outlet", "month"], {
         "sales_incl_tax": 0, "cumulative_sales_incl_tax": 0, "share_of_period_total_pct": tol(2)})
+
+    category_sales = published["mart_category_sales_value"]
+    q18 = stage5(con, "18").set_index("transaction_group").loc["Paid"]
+    record(group, "Q18 every paid receipt equals its catalog value; total = C10 sales value",
+           q18["mismatches"] == 0 and q18["catalog_price_matches"] == k["paid_transactions"]
+           and q18["catalog_value_incl_tax"] == category_sales["sales_value_incl_tax"].sum(),
+           f"{q18['catalog_price_matches']} matches, {q18['mismatches']} mismatches")
+    compare(group, "Q19 category sales value (C10)",
+            stage5(con, "19").rename(columns={"reconstructed_sales_value_incl_tax": "sales_value_incl_tax"}),
+            metrics.category_sales_value(category_sales), ["category"], {
+                "occurrences": 0, "occurrence_share_pct": tol(2), "sales_value_incl_tax": 0,
+                "sales_value_share_pct": tol(2), "share_difference_pp": tol(2)})
 
 
 # -----------------------------------------------------------------------------
@@ -584,6 +623,8 @@ def filter_checks(con, published) -> None:
     record("Filter design", "C9 function has no month parameter", "months" not in params_of(metrics.payment_profile))
     record("Filter design", "C8 function has no filter parameters",
            not {"months", "outlets"} & params_of(metrics.category_pairs))
+    record("Filter design", "C10 function has no filter parameters",
+           not {"months", "outlets"} & params_of(metrics.category_sales_value))
 
 
 def main() -> int:

@@ -9,7 +9,7 @@ DataFrame or dict. The rules used throughout:
   must ignore is not a parameter, so it cannot be applied by mistake:
     - monthly_outlet_share (C3) always uses all three outlets.
     - product_occurrence (C6) and payment_profile (C9) follow the outlet filter only.
-    - category_pairs (C8) follows no filter.
+    - category_pairs (C8) and category_sales_value (C10) follow no filter.
 * Filters are lists: months as "YYYY-MM" strings and outlets as outlet codes.
   None means "no filter". Filters select whole months, which is why the KPI
   counts can be published at month x outlet (mart_monthly_kpis).
@@ -232,6 +232,25 @@ def product_occurrence(products: pd.DataFrame, outlets=None) -> pd.DataFrame:
     ranking["occurrence_share_pct"] = 100 * ratio(ranking["occurrences"], ranking["occurrences"].sum())
     ranking["rank"] = ranking["occurrences"].rank(method="min", ascending=False).astype(int)
     return ranking.sort_values(["rank", "item_label"], ignore_index=True)
+
+
+# -----------------------------------------------------------------------------
+# C10 category occurrence vs. sales value (mart_category_sales_value)
+# -----------------------------------------------------------------------------
+def category_sales_value(category_sales: pd.DataFrame) -> pd.DataFrame:
+    """C10: occurrence share and reconstructed sales value share by category (Query 19).
+
+    Follows no filter: the mart covers the whole period and all outlets (see Mart 08).
+    Occurrences use all transactions; sales value uses paid transactions only. The
+    value is reconstructed from catalog prices (incl. tax), not recorded per item.
+    """
+    summary = category_sales[["category", "occurrences", "sales_value_incl_tax"]].copy()
+    summary["occurrence_share_pct"] = 100 * ratio(summary["occurrences"], summary["occurrences"].sum())
+    summary["sales_value_share_pct"] = 100 * ratio(
+        summary["sales_value_incl_tax"], summary["sales_value_incl_tax"].sum()
+    )
+    summary["share_difference_pp"] = summary["sales_value_share_pct"] - summary["occurrence_share_pct"]
+    return summary.sort_values(["occurrences", "category"], ascending=[False, True], ignore_index=True)
 
 
 # -----------------------------------------------------------------------------

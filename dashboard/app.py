@@ -35,6 +35,7 @@ BORDER = "#E4E7EC"
 CARD = "#F7F8FA"
 GRID = "#EEF0F3"
 SINGLE_SERIES = "#4A5A6A"
+SECOND_SERIES = "#8593A3"  # lighter slate, only for the second measure in C10
 OUTLET_COLORS = {"SHOP001": "#257de0", "SHOP002": "#f47230", "SHOP003": "#00b894"}
 FONT = '"Source Sans Pro", "Source Sans 3", sans-serif'
 CHART_CONFIG = {"displayModeBar": False}
@@ -52,7 +53,7 @@ NOTEBOOKS = {
 
 MARTS = [
     "mart_daily_sales", "mart_monthly_kpis", "mart_hourly_activity", "mart_category_occurrence",
-    "mart_product_occurrence", "mart_payment_labels", "mart_category_pairs",
+    "mart_product_occurrence", "mart_payment_labels", "mart_category_pairs", "mart_category_sales_value",
 ]
 
 CSS = f"""
@@ -65,6 +66,7 @@ CSS = f"""
 .kpi-label {{ font-size: 13px; color: {TEXT_SECONDARY}; margin: 0; }}
 .kpi-value {{ font-size: 28px; font-weight: 600; color: {TEXT}; margin: 2px 0; line-height: 1.2; }}
 .kpi-sub {{ font-size: 13px; color: {TEXT_SECONDARY}; margin: 0; }}
+.kpi-note {{ font-size: 12px; color: {TEXT_SECONDARY}; margin: 6px 0 0 0; line-height: 1.35; }}
 .callout {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 8px; padding: 16px 18px;
             color: {TEXT}; font-size: 15px; line-height: 1.5; }}
 .callout p {{ margin: 0 0 8px 0; }}
@@ -83,7 +85,7 @@ CSS = f"""
 # -----------------------------------------------------------------------------
 @st.cache_data(show_spinner=False)
 def load_marts() -> dict[str, pd.DataFrame]:
-    """Read the seven published marts once per session (cached)."""
+    """Read the eight published marts once per session (cached)."""
     return {
         name: pd.read_csv(DATA_DIR / f"{name}.csv", dtype={"month": "str", "transaction_date": "str"})
         for name in MARTS
@@ -202,6 +204,7 @@ categories = marts["mart_category_occurrence"]
 products = marts["mart_product_occurrence"]
 payment = marts["mart_payment_labels"]
 pairs = marts["mart_category_pairs"]
+category_sales = marts["mart_category_sales_value"]
 
 # -----------------------------------------------------------------------------
 # Global filters
@@ -219,9 +222,10 @@ with filter_outlets:
 months = all_months[all_months.index(start): all_months.index(end) + 1]
 period = month_label(start) if start == end else f"{month_label(start)} – {month_label(end)}"
 st.caption(
-    "Filters select whole months. Exceptions: the monthly outlet share always compares all three outlets; "
-    "product occurrence and the payment profile cover the whole period and follow the outlet filter only; "
-    "category pairs follow no filter."
+    "The KPI cards and most charts follow both filters. **Month range only:** outlet share of monthly sales, "
+    "because shares need all three outlets. **Outlet only:** products and payment labels. **No filter:** category "
+    "occurrence vs sales value, and category pairs. These last four views show the whole period so that very "
+    "small counts are not published."
 )
 
 if not outlets:
@@ -234,16 +238,22 @@ if not outlets:
 kpi = metrics.kpis(monthly, months, outlets)
 cards = [
     ("Sales (Including Tax)", rupiah_compact(kpi["sales_incl_tax"]),
-     f"Net Sales {rupiah_compact(kpi['net_sales_excl_tax'])}"),
-    ("Transactions", f"{kpi['transactions']:,}", f"Paid {kpi['paid_transactions']:,}"),
-    ("AOV (Paid)", rupiah(kpi["aov_paid"]), f"All Transactions {rupiah(kpi['aov_all'])}"),
-    ("Two-Item Share", percent(kpi["paid_two_item_share_pct"]), "Of paid transactions"),
-    ("Zero-Value Share", percent(kpi["zero_value_share_pct"]), f"{kpi['zero_value_transactions']:,} transactions"),
+     f"Net Sales {rupiah_compact(kpi['net_sales_excl_tax'])}",
+     "Total of all receipts. Net sales exclude tax."),
+    ("Transactions", f"{kpi['transactions']:,}", f"Paid {kpi['paid_transactions']:,}",
+     "All receipts, including those with a total of zero."),
+    ("AOV (Paid)", rupiah(kpi["aov_paid"]), f"All Transactions {rupiah(kpi['aov_all'])}",
+     "Average transaction value for paid receipts. Zero-value transactions are excluded."),
+    ("Two-Item Share", percent(kpi["paid_two_item_share_pct"]), "Of paid transactions",
+     "Paid receipts that list two items. No receipt lists more."),
+    ("Zero-Value Share", percent(kpi["zero_value_share_pct"]), f"{kpi['zero_value_transactions']:,} transactions",
+     "Share of all transactions with a total of zero. The cause is not confirmed."),
 ]
 st.html('<div class="kpi-grid">' + "".join(
     f'<div class="kpi"><p class="kpi-label">{escape(label)}</p>'
-    f'<p class="kpi-value">{escape(value)}</p><p class="kpi-sub">{escape(sub)}</p></div>'
-    for label, value, sub in cards
+    f'<p class="kpi-value">{escape(value)}</p><p class="kpi-sub">{escape(sub)}</p>'
+    f'<p class="kpi-note">{escape(note)}</p></div>'
+    for label, value, sub, note in cards
 ) + "</div>")
 st.caption(f"{period} · {', '.join(outlets)}")
 
@@ -271,8 +281,8 @@ with left:
     short_month_axis(fig, list(trend["month_name"]))
     fig.update_layout(bargap=0.35)
     show(fig, "c1")
-    st.caption("January starts on 2 Jan and months differ in length: the tooltip shows trading days and "
-               "daily sales. Month over month compares with the calendar month before.")
+    st.caption("Months differ in length, and January starts on 2 January. Hover over a bar to compare daily sales "
+               "and see the change from the month before.")
 
 with right:
     chart_title("Sales by outlet (including tax)")
@@ -293,8 +303,8 @@ with right:
     fig.update_xaxes(tickprefix="Rp", exponentformat="B", range=[0, outlet_table["sales_incl_tax"].max() * 1.6])
     fig.update_layout(bargap=0.45)
     show(fig, "c2")
-    st.caption("Share = the outlet's sales as a share of all three outlets in the selected months. "
-               "AOV (Paid) is in the tooltip.")
+    st.caption("Each percentage is the outlet's share of sales from all three outlets in the selected months, even when "
+               "an outlet is deselected.")
 
 # -----------------------------------------------------------------------------
 # C3 monthly outlet share (always all three outlets)
@@ -325,8 +335,8 @@ short_month_axis(fig, [month_label(m) for m in months])
 fig.update_yaxes(ticksuffix="%", rangemode="tozero")
 fig.update_layout(margin=dict(l=8, r=80, t=12, b=8))
 show(fig, "c3")
-st.caption("Always compares all three outlets (ignores the outlet filter); follows the month range. "
-           "The cause of SHOP003's lower April sales is unknown.")
+st.caption("**SHOP003's share dropped in April 2025; the cause is unknown.** This chart always shows all three outlets "
+           "and follows the month range only.")
 
 # -----------------------------------------------------------------------------
 # C4 day parts | C4b weekday callout
@@ -354,8 +364,13 @@ with left:
     fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.08, showlegend=True,
                       legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text=""))
     show(fig, "c4")
-    st.caption("Active trading hour = an outlet-date-hour with at least one recorded transaction (Query 09). "
-               "SHOP003 records no transactions before 09:00, so its first part of day covers 09:00 only.")
+    # The percentages below are full-period results from sql/17_day_part_by_outlet_month.sql; they do not follow the filters.
+    st.caption("**Evening activity is not consistently higher across all outlet-months; the full-period uplift is "
+               "concentrated in three combinations:** SHOP001 in June, and SHOP002 and SHOP003 in March. Without "
+               "them, evenings are only 0.3% (SHOP001), 3.3% (SHOP002), and 0.5% (SHOP003) above midday. The cause "
+               "is unknown, so this should not be read as a stable pattern.")
+    st.caption("An active trading hour is an hour in which an outlet recorded at least one transaction. SHOP003 records "
+               "none before 09:00, so its first bar covers 09:00–09:59 only.")
 
 with right:
     chart_title("Weekday pattern")
@@ -364,18 +379,17 @@ with right:
     lowest = weekdays.loc[weekdays["avg_transactions_per_day"].idxmin()]
     highest = weekdays.loc[weekdays["avg_transactions_per_day"].idxmax()]
     ref_low, ref_high = reference["avg_transactions_per_day"].min(), reference["avg_transactions_per_day"].max()
+    fewest, most = weekdays["dates"].min(), weekdays["dates"].max()
+    dates_text = f"{fewest}" if fewest == most else f"{fewest}–{most}"
     st.html(
         '<div class="callout">'
-        f"<p>For the selected months and outlets, average daily transactions range from "
-        f"<b>{lowest['avg_transactions_per_day']:.2f}</b> ({lowest['weekday']}) to "
-        f"<b>{highest['avg_transactions_per_day']:.2f}</b> ({highest['weekday']}) across weekdays, "
-        f"based on {weekdays['dates'].min()}–{weekdays['dates'].max()} dates per weekday.</p>"
-        "<p class='muted'>Descriptive only: no statistical test has been run for this selection.</p>"
-        "<p class='muted'>Full-period context (all outlets): Notebook 03 described daily transactions as "
-        f"nearly flat across weekdays ({ref_low:.2f}–{ref_high:.2f} per day). Notebook 04 tested weekdays "
-        "against weekends for basket size (two-item share), not transaction volume, and detected no "
-        "difference.</p>"
-        "<p class='muted'>Average transactions per date with transactions, by weekday (Query 08).</p>"
+        "<p>Over the full period, daily transaction volume is similar across weekdays and weekends, with only small "
+        f"differences: about <b>{ref_low:.0f}–{ref_high:.0f}</b> transactions per day for all outlets combined.</p>"
+        f"<p>In your selection, the average ranges from <b>{lowest['avg_transactions_per_day']:.2f}</b> "
+        f"({lowest['weekday']}) to <b>{highest['avg_transactions_per_day']:.2f}</b> ({highest['weekday']}) "
+        "transactions per day.</p>"
+        f"<p class='muted'>Based on {dates_text} dates per weekday. With a short month range, larger gaps can appear "
+        "by chance. Daily volume was compared descriptively, without a statistical test.</p>"
         "</div>"
     )
 
@@ -403,8 +417,8 @@ with left:
     fig.update_xaxes(ticksuffix="%", range=[0, category_table["occurrence_share_pct"].max() * 1.2])
     fig.update_layout(bargap=0.35)
     show(fig, "c5")
-    st.caption("Occurrences are not units sold. Over the full period, categories that list more products record "
-               "more occurrences (Query 12); the tooltip shows each category's catalog size.")
+    st.caption("Shows how often each category appears on receipts, not units sold or sales value. Over the full period, "
+               "categories with more products in the catalog appear more often.")
 
 with right:
     chart_title("Occurrences per product, Jan – Sep 2025")
@@ -426,10 +440,11 @@ with right:
     fig.update_yaxes(tickmode="array", tickvals=list(range(len(order))), ticktext=order,
                      autorange="reversed", showgrid=False, zeroline=False)
     show(fig, "c6")
-    st.caption("Whole period; follows the outlet filter only (the product mart has no month detail). "
-               "One dot per product. Occurrences are not units sold, and the ranking is not a best-seller list: "
-               "across all outlets, product frequencies are close to what equal probabilities would produce "
-               "(Notebook 03).")
+    all_products = metrics.product_occurrence(products)["occurrences"]  # full period, all outlets
+    st.caption("**No clear product favorites emerge from transaction frequency.** Across all outlets, each recorded product "
+               f"appears on {all_products.min():,}–{all_products.max():,} receipts, so a small difference in rank does "
+               "not show a meaningful difference in popularity. Occurrences are not units sold, sales value, or "
+               "profit. Whole period; follows the outlet filter only.")
     with st.expander("Product table"):
         st.dataframe(
             ranking[["rank", "item_label", "category", "occurrences", "occurrence_share_pct"]],
@@ -442,6 +457,44 @@ with right:
                 "occurrence_share_pct": st.column_config.NumberColumn("Share", format="%.2f%%"),
             },
         )
+
+# -----------------------------------------------------------------------------
+# C10 category occurrence vs. sales value share (whole period, no filter)
+# -----------------------------------------------------------------------------
+chart_title("Category Occurrence vs Sales Value Share")
+value_table = metrics.category_sales_value(category_sales)
+fig = go.Figure()
+fig.add_trace(go.Bar(
+    x=value_table["occurrence_share_pct"], y=value_table["category"], orientation="h",
+    name="Occurrence share (all items)", marker_color=SINGLE_SERIES,
+    text=value_table["occurrence_share_pct"].map(lambda v: percent(v, 1)),
+    textposition="outside", cliponaxis=False, textfont=dict(color=TEXT),
+    customdata=value_table[["occurrences"]],
+    hovertemplate=("<b>%{y}</b><br>Occurrence share: %{x:.2f}%<br>Occurrences: %{customdata[0]:,}"
+                   "<br>Basis: all recorded product occurrences<extra></extra>"),
+))
+fig.add_trace(go.Bar(
+    x=value_table["sales_value_share_pct"], y=value_table["category"], orientation="h",
+    name="Sales value share (paid items)", marker_color=SECOND_SERIES,
+    text=value_table["sales_value_share_pct"].map(lambda v: percent(v, 1)),
+    textposition="outside", cliponaxis=False, textfont=dict(color=TEXT),
+    customdata=value_table[["sales_value_incl_tax", "share_difference_pp"]],
+    hovertemplate=("<b>%{y}</b><br>Sales value share: %{x:.2f}%<br>Reconstructed value: Rp%{customdata[0]:,.0f}"
+                   "<br>vs. occurrence share: %{customdata[1]:+.2f} pp"
+                   "<br>Basis: paid transactions,<br>catalog prices incl. tax<extra></extra>"),
+))
+style(fig, height=420, value_axis="x")
+fig.update_xaxes(ticksuffix="%", range=[
+    0, value_table[["occurrence_share_pct", "sales_value_share_pct"]].max().max() * 1.2])
+fig.update_yaxes(autorange="reversed")  # largest category first, occurrence share above sales value share
+fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.08, showlegend=True,
+                  legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text=""))
+show(fig, "c10")
+st.caption("**Menu Gedhe contributes more to sales value than its frequency suggests; Snacks and Add on contribute less.** "
+           "Occurrence share shows how often a category appears, counting all items. Sales value share shows its "
+           "contribution to sales value, counting paid items only, so the two shares have different denominators.")
+st.caption("Sales value is reconstructed from catalog prices, including tax. It is not directly recorded item-level "
+           "revenue, and it is not profit. Whole period, all outlets; no filter applies.")
 
 # -----------------------------------------------------------------------------
 # C7 two-item share by outlet | C8 category pairs (no filter)
@@ -463,9 +516,9 @@ with left:
     fig.update_yaxes(ticksuffix="%", range=[0, basket["paid_two_item_share_pct"].max() * 1.25])
     fig.update_layout(bargap=0.55)
     show(fig, "c7")
-    st.caption("Receipts hold at most two items. Over the full period, Notebook 04 found no significant difference "
-               "in basket size between outlets, parts of day within each outlet, or weekdays and weekends, nor in "
-               "the category-pair mix between outlets (Holm correction). No test was run for other selections.")
+    st.caption("**Over the full period, no significant difference in basket size was detected between outlets.** The same "
+               "holds for parts of the day and for weekdays and weekends. This does not prove that they are "
+               "identical, and no test was run for other selections.")
 
 with right:
     chart_title("Top 10 category pairs on two-item receipts")
@@ -481,8 +534,10 @@ with right:
     fig.update_xaxes(ticksuffix="%", range=[0, top_pairs["pair_share_pct"].max() * 1.2])
     fig.update_layout(bargap=0.3)
     show(fig, "c8")
-    st.caption("Whole period, all outlets; follows no filter. Co-occurrence does not establish product affinity "
-               "or customer preference.")
+    st.caption("**The most frequent pair reflects category activity and does not by itself establish a meaningful "
+               "association or profitable bundle opportunity.** Large categories have more chances to appear together, "
+               "and the analysis found no strong association. Cost and margin data are unavailable. Whole period, all "
+               "outlets; no filter applies.")
 
 # -----------------------------------------------------------------------------
 # C9 payment profile (whole period, outlet filter only)
@@ -513,9 +568,9 @@ with right:
     )
     st.html('<table class="compact-table"><thead><tr><th>Payment label</th><th>Transactions</th>'
             f'<th>Zero-value</th><th>Paid</th><th>AOV (Paid)</th></tr></thead><tbody>{rows_html}</tbody></table>')
-st.caption(f"Whole period; follows the outlet filter only. The source does not document what the labels mean; "
-           f"GoFood is a payment label, not a confirmed delivery channel. GoFood has only {gofood_selected:,} "
-           f"transactions in this selection ({gofood_all:,} across all outlets), so its AOV is imprecise.")
+st.caption(f"The source does not document what these labels mean, and GoFood is not a confirmed delivery channel. GoFood "
+           f"has only {gofood_selected:,} transactions in this selection ({gofood_all:,} across all outlets), so its "
+           "AOV is imprecise. Whole period; follows the outlet filter only.")
 
 # -----------------------------------------------------------------------------
 # About the data
@@ -529,17 +584,24 @@ with st.expander("About the data"):
 - **Scope:** three outlets (SHOP001, SHOP002, SHOP003), 2 January – 30 September 2025.
 - **Sales include tax.** Sales (Including Tax) is the receipt total; Net Sales (Excluding Tax) removes the 11% tax
   observed in the data (the rate is not documented by the source).
-- **Occurrences are not units sold.** The data has no item-level revenue or quantity.
+- **Occurrences are not units sold.** The data has no quantity column and no recorded amount per item.
+- **Reconstructed product sales value (catalog-price-based, incl. tax)** is the catalog price times the occurrences
+  on paid transactions. Catalog prices add up to the recorded total on every paid receipt, but the amount per item
+  is not recorded directly. Zero-value transactions are excluded. There is no cost data, so profit is unknown.
 - **Category pairs** count co-occurrence on two-item receipts; they do not establish affinity or preference.
 - **Payment labels** (BCA, Cash, GoFood) are not documented by the source. GoFood is not a confirmed delivery channel.
+- **Statistical tests (full period):** Notebook 04 tested basket size between outlets, between parts of the day within
+  each outlet, and between weekdays and weekends, plus the category-pair mix between outlets. None of the six tests was
+  significant after Holm correction. Daily transaction volume was not tested.
 - **Zero-value transactions** (total 0, all labeled Cash, all with the loyalty flag) are not confirmed redemptions.
 - **SHOP003's lower April sales:** the cause is unknown.
-- **Active trading hour:** an outlet-date-hour with at least one recorded transaction. This denominator differs from
+- **Active trading hour:** an outlet-date-hour with at least one recorded transaction (Query 09; Query 17 breaks it down
+  by month). This denominator differs from
   Notebook 03's, so the values are not directly comparable.
 - **Minimum cell threshold 5:** the dashboard reads aggregated data marts only. Every published count is 0 or at
   least 5; counts of 1–4 are not published, directly or by subtraction. Zeros are allowed because they reveal no
-  transaction. This is why product detail and the payment profile cover the whole period and category pairs follow
-  no filter.
+  transaction. This is why product detail and the payment profile cover the whole period, and category pairs and
+  the category sales value comparison follow no filter.
 
 **More:** [README]({REPO_URL}#readme) · {notebook_links} · [Dataset source]({DATASET_URL})
 """)
