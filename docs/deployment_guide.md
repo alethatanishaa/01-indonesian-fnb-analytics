@@ -3,7 +3,7 @@
 Project: Indonesian F&B Sales & Basket Analytics
 Stage: 6B — Streamlit Community Cloud deployment
 
-> **Status: deployment completed. Public access verified.** Anonymous access was tested on 2 January 2027, and the results are in Section 4.1. That test covered the first version (7 marts, 9 charts). For the next deployment, use the checklist in Section 4.2.
+> **Status: deployment completed. Public access verified.** Anonymous access was tested on 2 January 2027, and the results are in Section 4.1. That test covered the first version (7 marts, 9 charts). The current version (8 marts, 10 charts), commit `6d86491`, was deployed and verified publicly on the same day; the results are in `docs/dashboard_spec.md`, Section 10.9. For the next deployment, use the checklist in Section 4.2.
 >
 > **Public URL:** <https://01-indonesian-fnb-analytics-gcydenqbnwjgqgf7iklkwb.streamlit.app/>
 
@@ -159,7 +159,7 @@ Check on the deployed URL with the default filters (all months, all three outlet
 
 ### 4.2 Current Deployment Verification Checklist
 
-Use this list for the next deployment and every later one. It covers the current version: **8 data marts, 10 charts (C1–C10), and 130 build checks**. No box is ticked because this version has not been deployed yet.
+Use this list for the next deployment and every later one. It covers the current version: **8 data marts, 10 charts (C1–C10), and 130 build checks**. The boxes stay open because the list is reused for each deployment. The results for commit `6d86491` are in `docs/dashboard_spec.md`, Section 10.9; the app logs were not checked.
 
 **Before pushing**
 - [ ] `python dashboard/build_data.py` reports "All 130 checks passed".
@@ -241,7 +241,8 @@ This is the environment used for the clean-clone validation (`docs/dashboard_spe
 
 - According to the docs, apps on Community Cloud go to sleep after 12 hours without traffic. A visitor may need to wake the app, which takes a short time.
 - Every push to `main` updates the deployed app. Before pushing a change to the dashboard, rerun `dashboard/build_data.py` (130 checks) if the data changed, and repeat the relevant QA.
+- **If `dashboard/metrics.py` changed:** check the public app after the deployment. If it shows an error or results from the earlier code, the running process may still hold the old module in memory. Reboot the app from its menu in the workspace, then check again. This recovery step was needed once in this project, after commit `6d86491` (an `AttributeError` at C10). It is not a general Streamlit requirement.
 - The "About the data" panel links to the notebooks on the `main` branch on GitHub. Those links work once the repository is public, which it already is.
-- Documentation status after the first deployment:
-  - README: deployment status and public URL updated; a screenshot is still to be added (suggested location `docs/images/`);
-  - `docs/dashboard_spec.md`: status line, roadmap (Phase 6B), and post-deployment validation (Section 10.6) updated.
+- Documentation status:
+  - README: public URL and two screenshots of the public app (`docs/images/`);
+  - `docs/dashboard_spec.md`: status line, roadmap (Phase 6B), and post-deployment validation (Sections 10.6 and 10.9) updated.

@@ -2,7 +2,7 @@
 
 Project: Indonesian F&B Sales & Basket Analytics
 Stage: 6 — Reporting & Dashboard
-Status: Phases 1–5 complete (specification, data preparation, dashboard development, visual and analytical QA, documentation). Phase 6A (dependency isolation and clean-clone validation) complete. Phase 6B (Streamlit Community Cloud deployment) **Completed**. Phase 7 (final portfolio review) in progress. **The dashboard is deployed and publicly accessible.**
+Status: Phases 1–5 complete (specification, data preparation, dashboard development, visual and analytical QA, documentation). Phase 6A (dependency isolation and clean-clone validation) complete. Phase 6B (Streamlit Community Cloud deployment) **Completed**. Phase 7 (final portfolio review) in progress. **The dashboard is deployed and publicly accessible.** The current version (commit `6d86491`) was verified publicly on 2 January 2027 (Section 10.9).
 Deployment URL: <https://01-indonesian-fnb-analytics-gcydenqbnwjgqgf7iklkwb.streamlit.app/>
 Deployment environment: Streamlit Community Cloud, Python 3.12
 
@@ -634,7 +634,7 @@ C10 and `mart_category_sales_value` were added on 2 January 2027, after the depl
 | C10 with the same filters | Unchanged, as designed |
 | App started from a copy without the `data/` folder | No errors; 10 charts |
 | Browser at 1440, 760, and 390 px | 10 charts, no horizontal page overflow, C10 tooltips correct |
-| Deployed app | Not tested; the change has not been deployed |
+| Deployed app | Not tested at the time; deployed later with commit `6d86491` and verified (Section 10.9) |
 
 ### 10.8 Dashboard text revision (Stage 7.3.2)
 
@@ -645,7 +645,23 @@ The KPI explanations, captions, weekday callout, and "About the data" panel were
 | C1–C10 (data, labels, and tooltips), KPI values, weekday callout values, C6 and C9 tables, before vs. after | Identical in six filter selections (default; SHOP001 + SHOP003; SHOP003; April; June; SHOP001 February–June) |
 | No outlet selected | Shows "Select at least one outlet.", as before |
 | Browser at 1440, 760, and 390 px | 10 charts and 10 tooltips at each width; no horizontal page overflow, clipped text, or JavaScript errors |
-| Deployed app | Not tested; the change has not been deployed |
+| Deployed app | Not tested at the time; deployed later with commit `6d86491` and verified (Section 10.9) |
+
+### 10.9 Public verification of commit `6d86491`
+
+Commit `6d86491` was deployed on 2 January 2027. It added C10 and the revised text (Sections 10.7 and 10.8). The public app was then tested without signing in.
+
+| Test on the public app | Result |
+|---|---|
+| Access and errors | HTTP 200; no application or JavaScript errors |
+| KPI cards | Five cards with explanations; default values as in Section 4 |
+| C1–C10 | All ten rendered; chart data and text identical to a local run of the same commit, with default filters, without SHOP002, and for February–September |
+| C10 | Unchanged by both filters; tooltip values match `mart_category_sales_value` |
+| Tooltips (1440 px) | 10 of 10 |
+| Layout at 1440, 760, and 390 px | No horizontal overflow, overlapping components, or clipped text |
+| Community Cloud logs | Not tested |
+
+**Incident after the deployment.** At first, the page stopped at C10 with an `AttributeError`, although the deployed files were correct. The running process most likely still held the earlier `metrics.py` in memory; the same error was reproduced locally. Rebooting the app resolved it without a code change. The recovery step is in `docs/deployment_guide.md`, Section 6.
 
 ---
 
@@ -659,7 +675,7 @@ The KPI explanations, captions, weekday callout, and "About the data" panel were
 | 4. QA | Correct numbers and visuals | Analytical and browser QA (Section 10) | Done |
 | 5. Documentation | README and specification reflect the implementation | README Stage 6 section; this document | Done |
 | 6A. Dependency isolation and clean-clone validation | The dashboard runs from the repository files alone, with a minimal environment | `dashboard/requirements.txt`; clean-clone test (Section 10.5) | Done |
-| 6B. Streamlit Community Cloud deployment | Live URL | [Public dashboard](https://01-indonesian-fnb-analytics-gcydenqbnwjgqgf7iklkwb.streamlit.app/) deployed from GitHub; URL in the README; post-deployment validation (Section 10.6). The README screenshot is still to be added. | Completed |
+| 6B. Streamlit Community Cloud deployment | Live URL | [Public dashboard](https://01-indonesian-fnb-analytics-gcydenqbnwjgqgf7iklkwb.streamlit.app/) deployed from GitHub; URL in the README; post-deployment validation (Section 10.6). README screenshots added from the public app. | Completed |
 | 7. Final portfolio review | Portfolio-ready | Independent review of the deployed dashboard and repository; dashboard text revised in Stage 7.3.2 (Section 10.8) | In progress |
 
 The dashboard is deployed at <https://01-indonesian-fnb-analytics-gcydenqbnwjgqgf7iklkwb.streamlit.app/>.

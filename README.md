@@ -8,9 +8,15 @@ This project analyzes 53,820 point-of-sale transactions from a food and beverage
 
 **🔗 [Open the live dashboard](https://01-indonesian-fnb-analytics-gcydenqbnwjgqgf7iklkwb.streamlit.app/)** (public, no login needed)
 
-<!-- TODO: add a dashboard screenshot here (docs/images/dashboard_overview.png) after the latest version is deployed. -->
-
 If the app is asleep after a period without visitors, wake it and wait a moment.
+
+[![Dashboard overview with filters, five KPI cards, monthly sales, and sales by outlet](docs/images/dashboard_overview.png)](https://01-indonesian-fnb-analytics-gcydenqbnwjgqgf7iklkwb.streamlit.app/)
+
+*Overview for the full period and all three outlets: filters, five KPI cards, monthly sales, and sales by outlet.*
+
+![Bar chart comparing each category's share of item occurrences with its share of sales value](docs/images/category_value.png)
+
+*Menu Gedhe makes up 20.3% of item occurrences but 26.1% of sales value, which is reconstructed from catalog prices.*
 
 ## Key Business Questions
 
