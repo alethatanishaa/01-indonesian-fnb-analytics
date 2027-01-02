@@ -368,11 +368,11 @@ C1–C10 use Plotly and have a tooltip and a short caption. Where there is a cle
 
 | File | Used for | Contents |
 |---|---|---|
-| `requirements.txt` (root) | Analysis environment: notebooks 01–05, rebuilding the marts with `dashboard/build_data.py`, and running the dashboard locally | pandas, numpy, jupyter, ipykernel, matplotlib, seaborn, duckdb, streamlit, plotly, openpyxl |
+| `requirements.txt` (root) | Analysis environment: notebooks 01–05, rebuilding the marts with `dashboard/build_data.py`, and running the dashboard locally | pandas, numpy, jupyter, ipykernel, matplotlib, seaborn, duckdb, streamlit, plotly |
 | `dashboard/requirements.txt` | Dashboard runtime and deployment | `streamlit==1.69.0`, `plotly==7.3.0`, `pandas==3.1.2`, `numpy==2.6.0` |
 
 - The dashboard pins are the versions the dashboard was validated with, and they match the root file.
-- `dashboard/app.py` imports only Streamlit, Plotly, pandas, and `metrics.py`; `metrics.py` imports only pandas and NumPy (checked from the import statements). The dashboard runtime therefore does not need DuckDB, Jupyter, ipykernel, matplotlib, seaborn, or openpyxl. DuckDB is needed only to rebuild the marts.
+- `dashboard/app.py` imports only Streamlit, Plotly, pandas, and `metrics.py`; `metrics.py` imports only pandas and NumPy (checked from the import statements). The dashboard runtime therefore does not need DuckDB, Jupyter, ipykernel, matplotlib, or seaborn. DuckDB is needed only to rebuild the marts.
 - Streamlit Community Cloud looks for a dependency file in the entrypoint's directory before the repository root, so a deployment with the entrypoint `dashboard/app.py` uses `dashboard/requirements.txt`. The configuration file stays at the repository root (`.streamlit/config.toml`).
 
 ---
@@ -525,6 +525,7 @@ The build needs the analysis environment (root `requirements.txt`, which include
 - **C5 (D13):** the tooltip shows only share of occurrences, occurrences, and catalog products (Add on: 4.27%, 2,649, 6). "Products recorded" (4 for Add on) and "occurrences per product recorded" (from which 4 could be recovered) were removed from the tooltip and from the chart data sent to the browser.
 - **C6 (D14):** C6 and its table show each recorded product as an individual catalog entity, with its whole-period occurrences (at least 107 per outlet). A reader can therefore count the four recorded Add on products in C6. This is an accepted exception: the minimum count applies to aggregate metrics about transactions, not to the number of catalog entities that are themselves the subject of the chart. The dashboard does not claim that no value of 1–4 can be learned from it.
 - **C10 (D15):** category sales value is published only for the whole period and all outlets, without paid occurrences. Even if the catalog prices are used to work out zero-value counts per category, the smallest non-zero count is 60.
+- **Receipt numbers in the notebooks:** Notebooks 01 and 02 show a few sample receipt numbers to document the column format and trace rows before and after cleaning. They are left unmasked because the same values are in the public, anonymized source dataset. They do not appear in the marts or the dashboard.
 - **Residual risk:** the source dataset is described as anonymous, and the dashboard publishes only aggregates. This lowers, but does not remove, all privacy risk; the aggregates still describe a real business.
 
 ---
@@ -663,6 +664,10 @@ Commit `6d86491` was deployed on 2 January 2027. It added C10 and the revised te
 
 **Incident after the deployment.** At first, the page stopped at C10 with an `AttributeError`, although the deployed files were correct. The running process most likely still held the earlier `metrics.py` in memory; the same error was reproduced locally. Rebooting the app resolved it without a code change. The recovery step is in `docs/deployment_guide.md`, Section 6.
 
+### 10.10 "About the data" additions (Stage 7.5)
+
+Two limitations from the README were added to the "About the data" panel on 2 January 2027: the undocumented anonymization and preparation of the data, and the volume shifts at the start of several months. No metric, filter, mart, or chart changed. The change was tested locally; the deployed app was not tested at the time.
+
 ---
 
 ## 11. Implementation Roadmap
@@ -716,8 +721,8 @@ The dashboard is deployed at <https://01-indonesian-fnb-analytics-gcydenqbnwjgqg
 
 ### Other limitations
 - The tax rate, the payment labels, and the meaning of the loyalty flag are undocumented by the source.
-- The source describes the dataset as real, anonymized transaction data, but does not fully explain the anonymization method or how the dataset was prepared. The README states this; the dashboard does not.
-- Daily volume shifts at the start of several months at more than one outlet, and the cause is unknown. The README states this; the dashboard mentions only SHOP003's April drop.
+- The source describes the dataset as real, anonymized transaction data, but does not fully explain the anonymization method or how the dataset was prepared. The README and the "About the data" panel state this.
+- Daily volume shifts at the start of several months at more than one outlet, and the cause is unknown. The README and the "About the data" panel state this.
 - The six Holm-family tests in Notebook 04 were all non-significant, so no segment difference is claimed. This does not prove that the segments are identical.
 
 ---

@@ -20,6 +20,3 @@ duckdb==2.0.1
 # --- Dashboard (dashboard/app.py) ---
 streamlit==1.69.0
 plotly==7.3.0
-
-# --- Planned: Excel export (not used yet) ---
-openpyxl==3.1.5

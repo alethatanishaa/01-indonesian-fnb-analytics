@@ -65,12 +65,15 @@ env/
 # from Mendeley Data into data/raw/ (see README > Getting the Data).
 # The dataset is licensed CC BY 4.0, so they can be added later with
 # attribution if the project owner decides to redistribute them.
-data/raw/*.csv
+# All files are ignored, whatever their format; only .gitkeep stays tracked.
+data/raw/*
+!data/raw/.gitkeep
 
-# Processed CSVs contain the full dataset and can be rebuilt by running
+# Processed files contain the full dataset and can be rebuilt by running
 # notebooks/02_data_cleaning.ipynb, so they are kept locally only.
-# Only CSV files are ignored; other files in data/processed/ stay tracked.
-data/processed/*.csv
+# All files are ignored, whatever their format; only .gitkeep stays tracked.
+data/processed/*
+!data/processed/.gitkeep
 
 # Local DuckDB database files (can be rebuilt from the CSVs)
 *.duckdb

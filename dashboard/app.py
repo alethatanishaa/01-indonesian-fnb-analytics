@@ -582,6 +582,8 @@ with st.expander("About the data"):
   (Version 2) [Data set]. Mendeley Data. [{DATASET_URL}]({DATASET_URL}). License: [CC BY 4.0]({LICENSE_URL}).
   This project is independent and is not endorsed by the dataset authors.
 - **Scope:** three outlets (SHOP001, SHOP002, SHOP003), 2 January – 30 September 2025.
+- **Anonymization and preparation:** the source describes the data as real, anonymized transactions, but does not fully
+  document how it was anonymized or prepared.
 - **Sales include tax.** Sales (Including Tax) is the receipt total; Net Sales (Excluding Tax) removes the 11% tax
   observed in the data (the rate is not documented by the source).
 - **Occurrences are not units sold.** The data has no quantity column and no recorded amount per item.
@@ -595,6 +597,9 @@ with st.expander("About the data"):
   significant after Holm correction. Daily transaction volume was not tested.
 - **Zero-value transactions** (total 0, all labeled Cash, all with the loyalty flag) are not confirmed redemptions.
 - **SHOP003's lower April sales:** the cause is unknown.
+- **Changes around the start of a month:** daily transaction volume shifts at the start of several months at more than
+  one outlet. The cause is unknown, so these shifts should not be read as changes in business activity or customer
+  behavior without further evidence.
 - **Active trading hour:** an outlet-date-hour with at least one recorded transaction (Query 09; Query 17 breaks it down
   by month). This denominator differs from
   Notebook 03's, so the values are not directly comparable.
